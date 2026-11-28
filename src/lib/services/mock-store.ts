@@ -10,6 +10,11 @@ import { FAQ, ContactSettings, SocialLink, HomepageContent, SeoDefaults, Website
 import { Province, City, District } from "@/types/location";
 import { DashboardStats } from "@/types/stats";
 import { AuditActivity } from "@/types/common";
+import {
+  PasswordRecoveryRequest,
+  QueryRecoveryRequestsParams,
+} from "@/types/recovery";
+import { MapInteraction, MapInteractionStats } from "@/types/map-interaction";
 import { apiClient } from "./api-client";
 
 import {
@@ -24,6 +29,7 @@ import {
 let propertiesState: Property[] = [];
 let appointmentsState: Appointment[] = [];
 let clientsState: Client[] = [];
+let recoveryRequestsState: PasswordRecoveryRequest[] = [];
 let inquiriesState: Inquiry[] = [];
 let usersState: AdminUser[] = [];
 let rolesState: Role[] = [];
@@ -142,6 +148,7 @@ function mapBackendPropertyToDashboard(p: any): Property {
   return {
     id: p.id,
     code: p.code,
+    licenseNumber: p.licenseNumber || undefined,
     title: p.title,
     shortDescription: p.shortDescription,
     fullDescription: p.fullDescription,
@@ -160,6 +167,7 @@ function mapBackendPropertyToDashboard(p: any): Property {
       city: p.city,
       area: p.areaName,
       streetAddress: p.streetAddress || undefined,
+      googleMapsUrl: p.googleMapsUrl || undefined,
       latitude: p.latitude ?? undefined,
       longitude: p.longitude ?? undefined,
     },
@@ -188,7 +196,7 @@ function mapBackendPropertyToDashboard(p: any): Property {
         p.category === "AGRICULTURAL"
           ? {
               landClassification: p.landClassification || "",
-              waterAvailability: Boolean(p.waterAvailability),
+              waterAvailability: p.waterAvailability === true || String(p.waterAvailability) === "true",
               waterSource: p.waterSource || undefined,
             }
           : undefined,
@@ -216,6 +224,7 @@ function mapBackendPropertyToDashboard(p: any): Property {
 function mapDashboardPropertyToBackend(p: Partial<Property>): any {
   return {
     code: p.code,
+    licenseNumber: p.licenseNumber || undefined,
     title: p.title,
     shortDescription: p.shortDescription,
     fullDescription: p.fullDescription,
@@ -231,8 +240,9 @@ function mapDashboardPropertyToBackend(p: Partial<Property>): any {
     maintenanceFee: p.maintenanceFee ? Number(p.maintenanceFee) : undefined,
     country: p.location?.country || "المملكة العربية السعودية",
     city: p.location?.city || "الرياض",
-    areaName: p.location?.area || "حي النرجس",
+    areaName: p.location?.area?.trim() || p.location?.city || "وسط المدينة",
     streetAddress: p.location?.streetAddress,
+    googleMapsUrl: p.location?.googleMapsUrl || (p as any).googleMapsUrl || undefined,
     latitude: p.location?.latitude,
     longitude: p.location?.longitude,
     residentialBedrooms: p.specs?.residential?.bedrooms,
@@ -246,7 +256,10 @@ function mapDashboardPropertyToBackend(p: Partial<Property>): any {
     commercialRoomsCount: p.specs?.commercial?.roomsCount,
     commercialFloor: p.specs?.commercial?.floor,
     landClassification: p.specs?.agricultural?.landClassification,
-    waterAvailability: p.specs?.agricultural?.waterAvailability,
+    waterAvailability:
+      p.specs?.agricultural?.waterAvailability !== undefined
+        ? (p.specs.agricultural.waterAvailability === true || String(p.specs.agricultural.waterAvailability) === "true")
+        : undefined,
     waterSource: p.specs?.agricultural?.waterSource,
     amenities: p.amenities || [],
     seoTitle: p.seo?.seoTitle,
@@ -930,6 +943,83 @@ export const MockStore = {
       });
 
     return client;
+  },
+
+  // ------------------------------------------
+  // PASSWORD RECOVERY REQUESTS
+  // ------------------------------------------
+  async queryPasswordRecoveryRequests(query: QueryRecoveryRequestsParams = {}): Promise<{
+    items: PasswordRecoveryRequest[];
+    total: number;
+    totalPages: number;
+  }> {
+    const params: Record<string, any> = {
+      page: query.page || 1,
+      limit: query.limit || 10,
+    };
+    if (query.search?.trim()) params.search = query.search.trim();
+    if (query.status && (query.status as any) !== "ALL") params.status = query.status;
+
+    try {
+      const res = await apiClient.get<any>("/password-recovery", params);
+      const rawItems = res?.items || [];
+      const total = res?.total ?? rawItems.length;
+      const totalPages = res?.totalPages ?? Math.max(1, Math.ceil(total / (params.limit || 10)));
+
+      recoveryRequestsState = rawItems;
+      return {
+        items: rawItems,
+        total,
+        totalPages,
+      };
+    } catch (err) {
+      console.error("Failed to query password recovery requests:", err);
+      let filtered = [...recoveryRequestsState];
+      if (query.status && (query.status as any) !== "ALL") {
+        filtered = filtered.filter((r) => r.status === query.status);
+      }
+      if (query.search?.trim()) {
+        const s = query.search.trim().toLowerCase();
+        filtered = filtered.filter(
+          (r) =>
+            r.requestedEmail?.toLowerCase().includes(s) ||
+            r.requestedPhone?.includes(s) ||
+            r.client?.name?.toLowerCase().includes(s)
+        );
+      }
+      const page = query.page || 1;
+      const limit = query.limit || 10;
+      const total = filtered.length;
+      const paginated = filtered.slice((page - 1) * limit, page * limit);
+      return {
+        items: paginated,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      };
+    }
+  },
+
+  async reviewPasswordRecoveryRequest(
+    id: string,
+    status: "APPROVED" | "REJECTED",
+    adminNotes?: string,
+    newPassword?: string
+  ): Promise<PasswordRecoveryRequest> {
+    try {
+      const updated = await apiClient.patch<PasswordRecoveryRequest>(
+        `/password-recovery/${id}/review`,
+        { status, adminNotes, newPassword }
+      );
+      const idx = recoveryRequestsState.findIndex((r) => r.id === id);
+      if (idx > -1) {
+        recoveryRequestsState[idx] = updated;
+      }
+      notifyListeners();
+      return updated;
+    } catch (err: any) {
+      console.error("Failed to review password recovery request on backend:", err);
+      throw err;
+    }
   },
 
   // ------------------------------------------
@@ -1719,6 +1809,59 @@ export const MockStore = {
       totalCities,
       totalProvinces,
     };
+  },
+
+  // ------------------------------------------
+  // MAP INTERACTIONS (التفاعل مع الخريطة)
+  // ------------------------------------------
+  async queryMapInteractions(query: {
+    search?: string;
+    propertyId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ items: MapInteraction[]; total: number; totalPages: number }> {
+    const params: Record<string, any> = {
+      page: query.page || 1,
+      limit: query.limit || 20,
+    };
+    if (query.search?.trim()) params.search = query.search.trim();
+    if (query.propertyId) params.propertyId = query.propertyId;
+    if (query.dateFrom) params.dateFrom = query.dateFrom;
+    if (query.dateTo) params.dateTo = query.dateTo;
+
+    try {
+      const res = await apiClient.get<any>("/map-interactions/admin", params);
+      const items: MapInteraction[] = res?.items || [];
+      const total = res?.pagination?.total ?? items.length;
+      const totalPages = res?.pagination?.totalPages ?? Math.max(1, Math.ceil(total / (params.limit || 20)));
+
+      return { items, total, totalPages };
+    } catch (err: any) {
+      console.error("Failed to query map interactions from backend:", err);
+      return { items: [], total: 0, totalPages: 1 };
+    }
+  },
+
+  async getMapInteractionStats(): Promise<MapInteractionStats> {
+    try {
+      const stats = await apiClient.get<MapInteractionStats>("/map-interactions/admin/stats");
+      return (
+        stats || {
+          totalInteractions: 0,
+          todayInteractions: 0,
+          uniqueClients: 0,
+        }
+      );
+    } catch (err: any) {
+      console.error("Failed to fetch map interaction stats from backend:", err);
+      return {
+        totalInteractions: 0,
+        todayInteractions: 0,
+        uniqueClients: 0,
+      };
+    }
   },
 };
 
