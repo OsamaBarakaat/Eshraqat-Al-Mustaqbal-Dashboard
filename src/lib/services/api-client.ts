@@ -1,7 +1,7 @@
 "use client";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "https://eshraqat-almustaqbal-backend.vercel.app/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || "https://eshraqatalmustaqbal.com/api/v1";
 
 export interface ApiResponse<T = any> {
   success: boolean;
