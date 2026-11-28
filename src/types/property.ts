@@ -1,6 +1,6 @@
 import { ID } from "./common";
 
-export type PropertyCategory = "RESIDENTIAL" | "COMMERCIAL" | "AGRICULTURAL";
+export type PropertyCategory = "RESIDENTIAL" | "COMMERCIAL" | "AGRICULTURAL" | "MIXED_USE";
 
 export type PropertyPurpose = "SALE" | "RENT";
 
@@ -67,6 +67,7 @@ export interface Property {
   shortDescription: string;
   fullDescription?: string;
   category: PropertyCategory;
+  type?: string; // e.g. "VILLA", "APARTMENT", "OFFICE", etc.
   purpose: PropertyPurpose;
   status: PropertyStatus;
   

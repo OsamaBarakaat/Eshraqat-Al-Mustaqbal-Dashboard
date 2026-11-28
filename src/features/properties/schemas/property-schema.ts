@@ -20,7 +20,8 @@ export const propertyFormSchema = z.object({
     ),
   shortDescription: z.string().min(10, "الوصف القصير يجب ألا يقل عن 10 أحرف"),
   fullDescription: z.string().optional().default(""),
-  category: z.enum(["RESIDENTIAL", "COMMERCIAL", "AGRICULTURAL"]),
+  category: z.enum(["RESIDENTIAL", "COMMERCIAL", "AGRICULTURAL", "MIXED_USE"]),
+  type: z.string().min(1, "نوع العقار مطلوب"),
   purpose: z.enum(["SALE", "RENT"]),
   status: z.enum(["PUBLISHED", "DRAFT", "ARCHIVED", "SOLD", "RENTED"]),
 

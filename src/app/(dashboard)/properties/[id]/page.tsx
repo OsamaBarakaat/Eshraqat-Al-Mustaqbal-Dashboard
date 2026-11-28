@@ -28,6 +28,7 @@ import {
 } from "@/lib/constants";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { ActionTooltip } from "@/components/shared/action-tooltip";
+import { getPropertyTypeLabel } from "@/lib/constants/property-types";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { ProtectedRoute } from "@/components/shared/protected-route";
 import { PropertyImageSwiper } from "@/components/shared/property-image-swiper";
@@ -224,11 +225,17 @@ export default function PropertyDetailsPage({ params }: { params: Promise<{ id: 
               ) : null}
             </div>
 
-            <div className="pt-4 border-t border-neutral-border-subtle grid grid-cols-2 gap-3 text-xs">
+            <div className="pt-4 border-t border-neutral-border-subtle grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-warm-white border border-neutral-border-subtle">
                 <span className="text-secondary-text block">التصنيف</span>
                 <span className="font-bold text-primary-text mt-1 block">
-                  {PROPERTY_CATEGORY_LABELS[property.category]}
+                  {PROPERTY_CATEGORY_LABELS[property.category] || property.category}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-warm-white border border-neutral-border-subtle">
+                <span className="text-secondary-text block">نوع العقار</span>
+                <span className="font-bold text-brand-gold-deep mt-1 block">
+                  {getPropertyTypeLabel(property.type)}
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-warm-white border border-neutral-border-subtle">

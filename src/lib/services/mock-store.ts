@@ -22,6 +22,7 @@ import {
   INITIAL_HOMEPAGE_CONTENT,
   INITIAL_SEO_DEFAULTS,
 } from "../mock-data/content";
+import { INITIAL_SAUDI_LOCATIONS } from "../mock-data/locations";
 
 // ==========================================
 // IN-MEMORY CACHE (DYNAMIC - SYNCS WITH POSTGRESQL/SUPABASE)
@@ -35,7 +36,7 @@ let usersState: AdminUser[] = [];
 let rolesState: Role[] = [];
 const projectsState: Project[] = [];
 const developersState: Developer[] = [];
-let locationsState: Province[] = [];
+let locationsState: Province[] = [...INITIAL_SAUDI_LOCATIONS];
 let faqsState: FAQ[] = [];
 let pagesState: WebsitePageContent[] = [];
 let contactSettingsState: ContactSettings = { ...INITIAL_CONTACT_SETTINGS };
@@ -153,6 +154,7 @@ function mapBackendPropertyToDashboard(p: any): Property {
     shortDescription: p.shortDescription,
     fullDescription: p.fullDescription,
     category: p.category,
+    type: p.type || undefined,
     purpose: p.purpose,
     status: p.status,
     price: Number(p.price),
@@ -229,6 +231,7 @@ function mapDashboardPropertyToBackend(p: Partial<Property>): any {
     shortDescription: p.shortDescription,
     fullDescription: p.fullDescription,
     category: p.category,
+    type: p.type || undefined,
     purpose: p.purpose,
     status: p.status,
     price: Number(p.price),
@@ -572,6 +575,7 @@ export const MockStore = {
   async queryProperties(query: {
     search?: string;
     category?: string;
+    type?: string;
     purpose?: string;
     status?: string;
     hasDiscount?: boolean;
@@ -587,6 +591,7 @@ export const MockStore = {
     };
     if (query.search?.trim()) params.search = query.search.trim();
     if (query.category && query.category !== "ALL") params.category = query.category;
+    if (query.type && query.type !== "ALL") params.type = query.type;
     if (query.purpose && query.purpose !== "ALL") params.purpose = query.purpose;
     if (query.status && query.status !== "ALL") params.status = query.status;
     if (query.hasDiscount) params.hasDiscount = true;

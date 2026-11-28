@@ -12,6 +12,7 @@ export const APP_TAGLINE = "نحو غدٍ مشرق";
 export const PROPERTY_CATEGORY_LABELS: Record<PropertyCategory, string> = {
   RESIDENTIAL: "سكني",
   COMMERCIAL: "تجاري وإداري",
+  MIXED_USE: "عقار مختلط",
   AGRICULTURAL: "أراضي وزراعي",
 };
 

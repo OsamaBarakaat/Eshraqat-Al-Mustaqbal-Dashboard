@@ -31,6 +31,10 @@ import { MockStore } from "@/lib/services/mock-store";
 import { apiClient } from "@/lib/services/api-client";
 import { useToast } from "@/components/shared/toast-provider";
 import { cn } from "@/lib/utils";
+import {
+  ALL_PROPERTY_TYPES,
+  getPropertyTypesByCategory,
+} from "@/lib/constants/property-types";
 
 interface PropertyFormProps {
   initialData?: Property;
@@ -94,6 +98,7 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
     shortDescription: initialData?.shortDescription || "",
     fullDescription: initialData?.fullDescription || "",
     category: initialData?.category || "RESIDENTIAL",
+    type: initialData?.type || "APARTMENT",
     purpose: initialData?.purpose || "SALE",
     status: initialData?.status || "PUBLISHED",
     price: initialData?.price || 1500000,
@@ -147,6 +152,10 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
   });
 
   const selectedCategory = watch("category");
+
+  const availablePropertyTypes = useMemo(() => {
+    return getPropertyTypesByCategory(selectedCategory);
+  }, [selectedCategory]);
   const selectedAmenities = watch("amenities") || [];
   const primaryImageUrl = watch("primaryImageUrl");
   const title = watch("title");
@@ -515,6 +524,7 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
         shortDescription: data.shortDescription,
         fullDescription: data.fullDescription || undefined,
         category: data.category as PropertyCategory,
+        type: data.type,
         purpose: data.purpose,
         status: finalStatus,
         price: Number(data.price),
@@ -679,10 +689,38 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
               {...register("category")}
               className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-gold cursor-pointer"
             >
-              <option value="RESIDENTIAL">سكني (فيلات، شقق، دوبلكس)</option>
-              <option value="COMMERCIAL">تجاري وإداري (مكاتب، محلات، عيادات)</option>
-              <option value="AGRICULTURAL">أراضي وزراعي (مزارع، أراضي استصلاح)</option>
+              <option value="RESIDENTIAL">سكني</option>
+              <option value="COMMERCIAL">تجاري</option>
+              <option value="MIXED_USE">عقار مختلط</option>
+              <option value="AGRICULTURAL">أراضي وزراعي</option>
             </select>
+          </div>
+
+          {/* Property Type */}
+          <div>
+            <label className="block text-xs font-semibold text-primary-text mb-1.5">
+              نوع العقار <span className="text-rose-500">*</span>
+            </label>
+            <select
+              {...register("type")}
+              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-gold cursor-pointer"
+            >
+              <optgroup label="الأنواع المتوافقة مع التصنيف">
+                {availablePropertyTypes.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="كافة أنواع العقارات الأخرى">
+                {ALL_PROPERTY_TYPES.filter((t) => t.category !== selectedCategory).map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+            {errors.type && <p className="text-xs text-rose-500 mt-1">{errors.type.message}</p>}
           </div>
 
           {/* Purpose */}
