@@ -1,6 +1,6 @@
 import { ID } from "./common";
 
-export type PropertyCategory = "RESIDENTIAL" | "COMMERCIAL" | "AGRICULTURAL";
+export type PropertyCategory = "RESIDENTIAL" | "COMMERCIAL" | "AGRICULTURAL" | "MIXED_USE";
 
 export type PropertyPurpose = "SALE" | "RENT";
 
@@ -20,6 +20,7 @@ export interface PropertyLocation {
   city: string;
   area: string;
   streetAddress?: string;
+  googleMapsUrl?: string;
   latitude?: number;
   longitude?: number;
 }
@@ -60,11 +61,13 @@ export interface PropertySEO {
 
 export interface Property {
   id: ID;
-  code: string; // e.g. "ESH-1042"
+  code: string; // e.g. "RRRD2929" National Address
+  licenseNumber?: string; // Advertising/contract license number (رقم الترخيص)
   title: string;
   shortDescription: string;
-  fullDescription: string;
+  fullDescription?: string;
   category: PropertyCategory;
+  type?: string; // e.g. "VILLA", "APARTMENT", "OFFICE", etc.
   purpose: PropertyPurpose;
   status: PropertyStatus;
   

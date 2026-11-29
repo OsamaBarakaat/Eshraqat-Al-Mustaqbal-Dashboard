@@ -35,6 +35,10 @@ import {
 import { formatCurrency, formatDate, cn } from "@/lib/utils";
 import { Property, PropertyStatus } from "@/types/property";
 import { useDebounce } from "@/lib/hooks/use-debounce";
+import {
+  ALL_PROPERTY_TYPES,
+  getPropertyTypeLabel,
+} from "@/lib/constants/property-types";
 
 export default function PropertiesListPage() {
   const { success, error: toastError, info } = useToast();
@@ -49,6 +53,7 @@ export default function PropertiesListPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 350);
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [typeFilter, setTypeFilter] = useState("ALL");
   const [purposeFilter, setPurposeFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [cityFilter, setCityFilter] = useState("ALL");
@@ -74,7 +79,7 @@ export default function PropertiesListPage() {
   // Reset page when any filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, categoryFilter, purposeFilter, statusFilter, cityFilter, districtFilter, discountFilter]);
+  }, [debouncedSearch, categoryFilter, typeFilter, purposeFilter, statusFilter, cityFilter, districtFilter, discountFilter]);
 
   // Execute Backend API Query on search / filter / page change
   useEffect(() => {
@@ -101,6 +106,7 @@ export default function PropertiesListPage() {
     MockStore.queryProperties({
       search: debouncedSearch,
       category: categoryFilter,
+      type: typeFilter,
       purpose: purposeFilter,
       status: statusFilter,
       hasDiscount: discountFilter,
@@ -126,7 +132,7 @@ export default function PropertiesListPage() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, categoryFilter, purposeFilter, statusFilter, cityFilter, districtFilter, discountFilter, currentPage, provinces]);
+  }, [debouncedSearch, categoryFilter, typeFilter, purposeFilter, statusFilter, cityFilter, districtFilter, discountFilter, currentPage, provinces]);
 
   // Compute available cities from Saudi locations
   const availableCities = useMemo(() => {
@@ -158,7 +164,7 @@ export default function PropertiesListPage() {
   const publishedCount = stats.publishedProperties;
   const draftCount = stats.draftProperties;
   const soldOrRentedCount = stats.archivedProperties;
-  const discountedCount = allProperties.filter((p) => p.originalPrice && p.originalPrice > p.price).length;
+  const discountedCount = allProperties.filter((p) => (p.originalPrice && p.originalPrice > p.price) || (p.discountPercentage && p.discountPercentage > 0)).length;
 
   // Actions
   const handleTogglePublish = (prop: Property) => {
@@ -185,6 +191,7 @@ export default function PropertiesListPage() {
   const handleResetFilters = () => {
     setSearch("");
     setCategoryFilter("ALL");
+    setTypeFilter("ALL");
     setPurposeFilter("ALL");
     setStatusFilter("ALL");
     setCityFilter("ALL");
@@ -196,6 +203,7 @@ export default function PropertiesListPage() {
   const isFiltered =
     Boolean(search) ||
     categoryFilter !== "ALL" ||
+    typeFilter !== "ALL" ||
     purposeFilter !== "ALL" ||
     statusFilter !== "ALL" ||
     cityFilter !== "ALL" ||
@@ -272,7 +280,7 @@ export default function PropertiesListPage() {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="بحث بعنوان العقار، الكود (مثل ESH-1001)، أو الحي..."
+              placeholder="بحث باسم العقار، العنوان الوطني (مثل RRRD2929)، أو الحي..."
               className="w-full px-4 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-gold"
             />
           </div>
@@ -317,7 +325,7 @@ export default function PropertiesListPage() {
         </div>
 
         {/* Filters Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-neutral-border-subtle">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-neutral-border-subtle">
           {/* Category */}
           <select
             value={categoryFilter}
@@ -330,7 +338,25 @@ export default function PropertiesListPage() {
             <option value="ALL">كل التصنيفات</option>
             <option value="RESIDENTIAL">سكني</option>
             <option value="COMMERCIAL">تجاري وإداري</option>
+            <option value="MIXED_USE">عقار مختلط</option>
             <option value="AGRICULTURAL">أراضي وزراعي</option>
+          </select>
+
+          {/* Property Type */}
+          <select
+            value={typeFilter}
+            onChange={(e) => {
+              setTypeFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="py-2 px-3 text-xs bg-warm-white border border-neutral-border rounded-xl focus:bg-white focus:ring-2 focus:ring-brand-gold text-primary-text cursor-pointer"
+          >
+            <option value="ALL">كل أنواع العقارات</option>
+            {ALL_PROPERTY_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
           </select>
 
           {/* Purpose */}
@@ -415,7 +441,7 @@ export default function PropertiesListPage() {
               <thead className="bg-zinc-50 border-b border-neutral-border text-secondary-text font-semibold select-none">
                 <tr>
                   <th className="py-3.5 px-4">العقار</th>
-                  <th className="py-3.5 px-4">الكود</th>
+                  <th className="py-3.5 px-4">العنوان الوطني</th>
                   <th className="py-3.5 px-4">التصنيف والغرض</th>
                   <th className="py-3.5 px-4">الموقع</th>
                   <th className="py-3.5 px-4">السعر</th>
@@ -471,9 +497,16 @@ export default function PropertiesListPage() {
 
                       {/* Category & Purpose */}
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-medium text-primary-text block">
-                          {PROPERTY_CATEGORY_LABELS[prop.category]}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-medium text-primary-text block">
+                            {PROPERTY_CATEGORY_LABELS[prop.category] || prop.category}
+                          </span>
+                          {prop.type && (
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-brand-gold/15 text-brand-gold-deep font-semibold">
+                              {getPropertyTypeLabel(prop.type)}
+                            </span>
+                          )}
+                        </div>
                         <span className="text-[11px] text-secondary-text">
                           {PROPERTY_PURPOSE_LABELS[prop.purpose]}
                         </span>

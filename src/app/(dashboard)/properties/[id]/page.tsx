@@ -12,6 +12,7 @@ import {
   CheckCircle,
   XCircle,
   Check,
+  ExternalLink,
 } from "lucide-react";
 import { MockStore, subscribeToMockStore } from "@/lib/services/mock-store";
 import { PageHeader } from "@/components/layout/page-header";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/constants";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { ActionTooltip } from "@/components/shared/action-tooltip";
+import { getPropertyTypeLabel } from "@/lib/constants/property-types";
 import { PermissionGuard } from "@/components/shared/permission-guard";
 import { ProtectedRoute } from "@/components/shared/protected-route";
 import { PropertyImageSwiper } from "@/components/shared/property-image-swiper";
@@ -94,7 +96,7 @@ export default function PropertyDetailsPage({ params }: { params: Promise<{ id: 
         {/* Page Header */}
         <PageHeader
           title={property.title}
-          description={`كود العقار: ${property.code} • تم التسجيل في ${formatDate(property.createdAt)}`}
+          description={`العنوان الوطني: ${property.code} • تم التسجيل في ${formatDate(property.createdAt)}`}
           breadcrumbs={[
             { label: "العقارات", href: "/properties" },
             { label: property.code },
@@ -161,7 +163,7 @@ export default function PropertyDetailsPage({ params }: { params: Promise<{ id: 
           <div className="p-6 rounded-2xl bg-surface border border-neutral-border shadow-xs text-right space-y-4">
             <h3 className="text-base font-bold text-primary-text">الوصف الكامل للعقار</h3>
             <p className="text-xs sm:text-sm text-secondary-text leading-relaxed whitespace-pre-line">
-              {property.fullDescription}
+              {property.fullDescription || property.shortDescription}
             </p>
           </div>
 
@@ -223,11 +225,17 @@ export default function PropertyDetailsPage({ params }: { params: Promise<{ id: 
               ) : null}
             </div>
 
-            <div className="pt-4 border-t border-neutral-border-subtle grid grid-cols-2 gap-3 text-xs">
+            <div className="pt-4 border-t border-neutral-border-subtle grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-warm-white border border-neutral-border-subtle">
                 <span className="text-secondary-text block">التصنيف</span>
                 <span className="font-bold text-primary-text mt-1 block">
-                  {PROPERTY_CATEGORY_LABELS[property.category]}
+                  {PROPERTY_CATEGORY_LABELS[property.category] || property.category}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-warm-white border border-neutral-border-subtle">
+                <span className="text-secondary-text block">نوع العقار</span>
+                <span className="font-bold text-brand-gold-deep mt-1 block">
+                  {getPropertyTypeLabel(property.type)}
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-warm-white border border-neutral-border-subtle">
@@ -248,6 +256,14 @@ export default function PropertyDetailsPage({ params }: { params: Promise<{ id: 
                   {statusCfg.label}
                 </span>
               </div>
+              {property.licenseNumber && (
+                <div className="p-3 rounded-xl bg-warm-white border border-neutral-border-subtle col-span-2">
+                  <span className="text-secondary-text block">رقم ترخيص الإعلان</span>
+                  <span className="font-bold font-mono text-brand-gold-deep mt-1 block">
+                    {property.licenseNumber}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Performance Stats */}
@@ -284,8 +300,21 @@ export default function PropertyDetailsPage({ params }: { params: Promise<{ id: 
               </p>
               {property.location.streetAddress && (
                 <p className="text-secondary-text leading-relaxed">
-                  <strong>العنوان:</strong> {property.location.streetAddress}
+                  <strong>الوصف التفصيلي للموقع:</strong> {property.location.streetAddress}
                 </p>
+              )}
+              {property.location.googleMapsUrl && (
+                <div className="pt-2">
+                  <a
+                    href={property.location.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-brand-charcoal bg-brand-gold/15 hover:bg-brand-gold/25 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-brand-gold-deep" />
+                    <span>رابط الموقع على خرائط جوجل</span>
+                  </a>
+                </div>
               )}
             </div>
           </div>
