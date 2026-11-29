@@ -1693,16 +1693,16 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
           </div>
           <div className="p-3.5 bg-white rounded-lg border border-neutral-200 shadow-2xs font-sans text-right space-y-1">
             <div className="flex items-center gap-2 text-xs text-neutral-600 dir-ltr text-left">
-              <span className="font-medium text-emerald-800">eshraqat-almustaqbal.com</span>
+              <span className="font-medium text-emerald-800">eshraqatalmustaqbal.com</span>
               <span className="text-neutral-400">› properties › {slugWatch || "villa-riyadh"}</span>
             </div>
             <h4 className="text-base text-[#1a0dab] hover:underline font-medium cursor-pointer leading-snug">
-              {seoTitleWatch.trim() || title?.trim() || "فيلا فاخرة للبيع في الرياض | إشراقة المستقبل للتطوير العقاري"}
+              {seoTitleWatch.trim() || title?.trim() || "فيلا فاخرة للبيع في الرياض | إشراقة المستقبل للتسويق العقاري"}
             </h4>
             <p className="text-xs text-[#4d5156] leading-relaxed line-clamp-2">
               {metaDescriptionWatch.trim() ||
                 shortDescriptionWatch.trim() ||
-                "تصفح مواصفات هذا العقار الفاخر في المملكة العربية السعودية مع إشراقة المستقبل. احجز معاينتك الميدانية وتعرف على الأسعار والموقع الدقيق."}
+                "تصفح مواصفات هذا العقار الفاخر في المملكة العربية السعودية مع منصة إشراقة المستقبل للتسويق العقاري. احجز معاينتك الميدانية وتعرف على الأسعار والموقع الدقيق."}
             </p>
           </div>
         </div>

@@ -34,7 +34,7 @@ export function BrandLogo({
         <div className="relative w-32 h-36 sm:w-40 sm:h-44 transition-transform duration-300 hover:scale-105 drop-shadow-xl">
           <Image
             src="/admin/Logo/Eshraqat-Al-Mustakbal-Logo.png"
-            alt="شعار شركة إشراقة المستقبل للعقارات"
+            alt="شعار منصة إشراقة المستقبل للتسويق العقاري"
             fill
             sizes="(max-width: 640px) 128px, 160px"
             className="object-contain"

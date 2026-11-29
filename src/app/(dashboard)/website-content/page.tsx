@@ -157,7 +157,7 @@ export default function WebsiteContentPage() {
                 name: "عبد العزيز الراجحي",
                 title: "مستثمر في المجمعات التجارية",
                 content:
-                  "استثمرت في مبنى تجاري من تطوير إشراقة المستقبل شمال الرياض، وحققت عائداً إيجارياً سنوياً تجاوز 9.5%. الدراسات الاستثمارية التي يقدمونها تتميز بدقة متناهية والتزام تام بمواعيد التسليم.",
+                  "استثمرت في مبنى تجاري عبر منصة إشراقة المستقبل للتسويق العقاري شمال الرياض، وحققت عائداً إيجارياً سنوياً تجاوز 9.5%. الفرص الاستثمارية التي يقدمونها تتميز بدقة متناهية وموثوقية عالية.",
                 rating: 5,
               },
               {
@@ -898,7 +898,7 @@ export default function WebsiteContentPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1">اسم الشركة الرسمي:</label>
+              <label className="block text-xs font-semibold text-primary-text mb-1">اسم المنصة الرسمي:</label>
               <input
                 type="text"
                 value={contactSettings.companyName}
