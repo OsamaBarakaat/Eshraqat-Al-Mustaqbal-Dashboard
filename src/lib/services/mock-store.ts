@@ -66,7 +66,7 @@ let auditLogState: AuditActivity[] = [];
 // ==========================================
 // STALE-WHILE-REVALIDATE CACHE
 // ==========================================
-const CACHE_KEY = "eshraqat_dashboard_cache_v2";
+const CACHE_KEY = "eshraqat_dashboard_cache_v3";
 
 function loadCachedState() {
   if (typeof window === "undefined") return;
@@ -80,7 +80,11 @@ function loadCachedState() {
     if (Array.isArray(data.inquiries)) inquiriesState = data.inquiries;
     if (Array.isArray(data.users) && data.users.length > 0) usersState = data.users;
     if (Array.isArray(data.roles) && data.roles.length > 0) rolesState = data.roles;
-    if (Array.isArray(data.locations) && data.locations.length > 0) locationsState = data.locations;
+    if (Array.isArray(data.locations) && data.locations.length >= 13) {
+      locationsState = data.locations;
+    } else {
+      locationsState = [...INITIAL_SAUDI_LOCATIONS];
+    }
     if (Array.isArray(data.auditLog)) auditLogState = data.auditLog;
     if (data.currentUser) currentUserObj = data.currentUser;
     if (data.homepage) homepageState = data.homepage;
@@ -439,6 +443,11 @@ export const MockStore = {
         } catch {
           // keep initial locations
         }
+      }
+
+      // Safeguard: Ensure all 13 provinces are maintained
+      if (locationsState.length < 13) {
+        locationsState = [...INITIAL_SAUDI_LOCATIONS];
       }
 
       if (appointmentsRes.status === "fulfilled" && appointmentsRes.value?.items) {
