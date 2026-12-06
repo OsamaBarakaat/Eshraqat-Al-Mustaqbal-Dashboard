@@ -33,6 +33,8 @@ import { useToast } from "@/components/shared/toast-provider";
 import { cn } from "@/lib/utils";
 import {
   ALL_PROPERTY_TYPES,
+  getAdaptiveSpecConfig,
+  getPropertyTypeLabel,
   getPropertyTypesByCategory,
 } from "@/lib/constants/property-types";
 
@@ -152,10 +154,15 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
   });
 
   const selectedCategory = watch("category");
+  const selectedType = watch("type");
 
   const availablePropertyTypes = useMemo(() => {
     return getPropertyTypesByCategory(selectedCategory);
   }, [selectedCategory]);
+
+  const specConfig = useMemo(() => {
+    return getAdaptiveSpecConfig(selectedCategory, selectedType);
+  }, [selectedCategory, selectedType]);
   const selectedAmenities = watch("amenities") || [];
   const primaryImageUrl = watch("primaryImageUrl");
   const title = watch("title");
@@ -555,36 +562,41 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
           streetAddress: data.streetAddress,
           googleMapsUrl: data.googleMapsUrl?.trim() || undefined,
         },
-        specs: {
-          residential:
-            data.category === "RESIDENTIAL"
-              ? {
-                  bedrooms: Number(data.bedrooms || 0),
-                  bathrooms: Number(data.bathrooms || 0),
-                  livingRooms: Number(data.livingRooms || 0),
-                  floor: Number(data.floor || 0),
-                  totalFloors: Number(data.totalFloors || 0),
-                  furnishing: data.furnishing || "UNFURNISHED",
-                }
-              : undefined,
-          commercial:
-            data.category === "COMMERCIAL"
-              ? {
-                  commercialCategory: data.commercialCategory || "",
-                  suitableActivity: data.suitableActivity || "",
-                  roomsCount: Number(data.roomsCount || 0),
-                  floor: Number(data.floor || 0),
-                }
-              : undefined,
-          agricultural:
-            data.category === "AGRICULTURAL"
-              ? {
-                  landClassification: data.landClassification || "",
-                  waterAvailability: data.waterAvailability === true || String(data.waterAvailability) === "true",
-                  waterSource: data.waterSource,
-                }
-              : undefined,
-        },
+        specs: (() => {
+          const submitSpec = getAdaptiveSpecConfig(data.category, data.type);
+          return {
+            residential:
+              submitSpec.mode === "RESIDENTIAL"
+                ? {
+                    bedrooms: submitSpec.showBedrooms ? Number(data.bedrooms || 0) : undefined,
+                    bathrooms: submitSpec.showBathrooms ? Number(data.bathrooms || 0) : undefined,
+                    livingRooms: submitSpec.showLivingRooms ? Number(data.livingRooms || 0) : undefined,
+                    floor: submitSpec.showFloor ? Number(data.floor || 0) : undefined,
+                    totalFloors: submitSpec.showTotalFloors ? Number(data.totalFloors || 0) : undefined,
+                    furnishing: submitSpec.showFurnishing ? (data.furnishing || "UNFURNISHED") : undefined,
+                  }
+                : undefined,
+            commercial:
+              submitSpec.mode === "COMMERCIAL"
+                ? {
+                    commercialCategory: data.commercialCategory || "",
+                    suitableActivity: data.suitableActivity || "",
+                    roomsCount: submitSpec.showRoomsCount ? Number(data.roomsCount || 0) : undefined,
+                    floor: Number(data.floor || 0),
+                  }
+                : undefined,
+            agricultural:
+              submitSpec.mode === "AGRICULTURAL"
+                ? {
+                    landClassification: data.landClassification || "",
+                    waterAvailability: submitSpec.showWaterFields
+                      ? data.waterAvailability === true || String(data.waterAvailability) === "true"
+                      : undefined,
+                    waterSource: submitSpec.showWaterFields ? data.waterSource : undefined,
+                  }
+                : undefined,
+          };
+        })(),
         amenities: data.amenities,
         images: finalImages,
         seo: {
@@ -1191,135 +1203,161 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
           </div>
           <div>
             <h3 className="font-bold text-base text-primary-text">
-              د. المواصفات المتكيفة حسب نوع العقار ({selectedCategory === "RESIDENTIAL" ? "سكني" : selectedCategory === "COMMERCIAL" ? "تجاري وإداري" : "أراضي وزراعي"})
+              د. المواصفات المتكيفة حسب نوع العقار ({getPropertyTypeLabel(selectedType)})
             </h3>
-            <p className="text-xs text-secondary-text mt-0.5">الحقول المعروضة تتغير تلقائياً حسب تصنيف العقار المختار أعلاه</p>
+            <p className="text-xs text-secondary-text mt-0.5">الحقول المعروضة تتغير تلقائياً لتتناسب مع تصنيف ونوع العقار المختار أعلاه</p>
           </div>
         </div>
 
         {/* Residential Fields */}
-        {selectedCategory === "RESIDENTIAL" && (
+        {specConfig.mode === "RESIDENTIAL" && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">غرف النوم</label>
-              <input
-                type="number"
-                {...register("bedrooms")}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">الحمامات</label>
-              <input
-                type="number"
-                {...register("bathrooms")}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">الريسبشن والمعيشة</label>
-              <input
-                type="number"
-                {...register("livingRooms")}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">رقم الطابق</label>
-              <input
-                type="number"
-                {...register("floor")}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">إجمالي الأدوار</label>
-              <input
-                type="number"
-                {...register("totalFloors")}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">حالة الفرش</label>
-              <select
-                {...register("furnishing")}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
-              >
-                <option value="FURNISHED">مفروش بالكامل</option>
-                <option value="SEMI_FURNISHED">نصف مفروش</option>
-                <option value="UNFURNISHED">بدون فرش</option>
-              </select>
-            </div>
+            {specConfig.showBedrooms && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">غرف النوم</label>
+                <input
+                  type="number"
+                  {...register("bedrooms")}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
+                />
+              </div>
+            )}
+            {specConfig.showBathrooms && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">الحمامات</label>
+                <input
+                  type="number"
+                  {...register("bathrooms")}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
+                />
+              </div>
+            )}
+            {specConfig.showLivingRooms && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">الريسبشن والمعيشة</label>
+                <input
+                  type="number"
+                  {...register("livingRooms")}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
+                />
+              </div>
+            )}
+            {specConfig.showFloor && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">رقم الطابق</label>
+                <input
+                  type="number"
+                  {...register("floor")}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
+                />
+              </div>
+            )}
+            {specConfig.showTotalFloors && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">إجمالي الأدوار</label>
+                <input
+                  type="number"
+                  {...register("totalFloors")}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
+                />
+              </div>
+            )}
+            {specConfig.showFurnishing && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">حالة الفرش</label>
+                <select
+                  {...register("furnishing")}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
+                >
+                  <option value="FURNISHED">مفروش بالكامل</option>
+                  <option value="SEMI_FURNISHED">نصف مفروش</option>
+                  <option value="UNFURNISHED">بدون فرش</option>
+                </select>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Commercial Fields */}
-        {selectedCategory === "COMMERCIAL" && (
+        {/* Commercial / Mixed-Use Fields */}
+        {specConfig.mode === "COMMERCIAL" && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">نوع العقار التجاري</label>
-              <input
-                type="text"
-                {...register("commercialCategory")}
-                placeholder="مكتب إداري، محل، معرض، كافيه..."
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">الأنشطة المناسبة</label>
-              <input
-                type="text"
-                {...register("suitableActivity")}
-                placeholder="شركات تكنولوجية، عيادات طبية..."
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">عدد المكاتب أو القاعات</label>
-              <input
-                type="number"
-                {...register("roomsCount")}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
-              />
-            </div>
+            {specConfig.showCommercialCategory && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">نوع العقار التجاري</label>
+                <input
+                  type="text"
+                  {...register("commercialCategory")}
+                  placeholder="مكتب إداري، محل، معرض، عمارة..."
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
+                />
+              </div>
+            )}
+            {specConfig.showSuitableActivity && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">الأنشطة المناسبة</label>
+                <input
+                  type="text"
+                  {...register("suitableActivity")}
+                  placeholder="شركات تكنولوجية، عيادات طبية..."
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
+                />
+              </div>
+            )}
+            {specConfig.showRoomsCount && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">
+                  {specConfig.roomsCountLabel || "عدد المكاتب أو القاعات"}
+                </label>
+                <input
+                  type="number"
+                  {...register("roomsCount")}
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl font-tabular"
+                />
+              </div>
+            )}
           </div>
         )}
 
-        {/* Agricultural Fields */}
-        {selectedCategory === "AGRICULTURAL" && (
+        {/* Agricultural / Land Fields */}
+        {specConfig.mode === "AGRICULTURAL" && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">تصنيف الأرض</label>
-              <input
-                type="text"
-                {...register("landClassification")}
-                placeholder="زراعية مثمرة، استصلاح حديث..."
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">توفر مصدر المياه</label>
-              <select
-                {...register("waterAvailability")}
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl cursor-pointer"
-              >
-                <option value="true">متوفر (بئر أو ري نيلي)</option>
-                <option value="false">غير متوفر حالياً</option>
-              </select>
-              {errors.waterAvailability && (
-                <p className="text-xs text-rose-500 mt-1">{errors.waterAvailability.message}</p>
-              )}
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-primary-text mb-1.5">مصدر الري</label>
-              <input
-                type="text"
-                {...register("waterSource")}
-                placeholder="بئر ارتوازي عذب، ترعة مباشرة..."
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
-              />
-            </div>
+            {specConfig.showLandClassification && (
+              <div>
+                <label className="block text-xs font-semibold text-primary-text mb-1.5">تصنيف الأرض</label>
+                <input
+                  type="text"
+                  {...register("landClassification")}
+                  placeholder="سكنية، تجارية، زراعية مثمرة..."
+                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
+                />
+              </div>
+            )}
+            {specConfig.showWaterFields && (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-primary-text mb-1.5">توفر مصدر المياه</label>
+                  <select
+                    {...register("waterAvailability")}
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl cursor-pointer"
+                  >
+                    <option value="true">متوفر (بئر أو ري نيلي)</option>
+                    <option value="false">غير متوفر حالياً</option>
+                  </select>
+                  {errors.waterAvailability && (
+                    <p className="text-xs text-rose-500 mt-1">{errors.waterAvailability.message}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-primary-text mb-1.5">مصدر الري</label>
+                  <input
+                    type="text"
+                    {...register("waterSource")}
+                    placeholder="بئر ارتوازي عذب، ترعة مباشرة..."
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-warm-white border border-neutral-border rounded-xl"
+                  />
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
