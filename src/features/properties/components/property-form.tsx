@@ -310,7 +310,10 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
     } catch (err: any) {
       console.error("Cover image upload failed:", err);
       setValue("primaryImageUrl", initialData?.images?.find((i) => i.isPrimary)?.url || "", { shouldValidate: true });
-      toastError("فشل رفع صورة الغلاف", "تعذر رفع صورة الغلاف إلى السحابة، يرجى المحاولة مرة أخرى.");
+      toastError(
+        "فشل رفع صورة الغلاف",
+        err?.message || "تعذر رفع صورة الغلاف إلى السحابة، يرجى المحاولة مرة أخرى."
+      );
     } finally {
       setIsUploadingCover(false);
       e.target.value = "";
@@ -378,7 +381,10 @@ export function PropertyForm({ initialData, isEditing = false }: PropertyFormPro
       console.error("Gallery upload to backend failed:", err);
       // Remove temporary blob previews on failure to prevent saving invalid URLs
       setGalleryImages((prev) => prev.filter((img) => !tempIds.includes(img.id)));
-      toastError("فشل رفع الصور", "تعذر رفع الصور إلى التخزين السحابي، يرجى المحاولة مرة أخرى.");
+      toastError(
+        "فشل رفع الصور",
+        err?.message || "تعذر رفع الصور إلى التخزين السحابي، يرجى المحاولة مرة أخرى."
+      );
     } finally {
       setIsUploadingGallery(false);
       e.target.value = "";
