@@ -26,24 +26,24 @@ export interface PropertyLocation {
 }
 
 export interface ResidentialSpecs {
-  bedrooms: number;
-  bathrooms: number;
-  livingRooms: number;
-  floor: number;
-  totalFloors: number;
-  furnishing: FurnishingStatus;
+  bedrooms?: number;
+  bathrooms?: number;
+  livingRooms?: number;
+  floor?: number;
+  totalFloors?: number;
+  furnishing?: FurnishingStatus;
 }
 
 export interface CommercialSpecs {
   commercialCategory: string; // "مكتب", "محل تجاري", "معرض", "عيادة"
   suitableActivity: string;
-  roomsCount: number;
+  roomsCount?: number;
   floor?: number;
 }
 
 export interface AgriculturalSpecs {
   landClassification: string; // "زراعية مروية", "استصلاح حديث", "بستان"
-  waterAvailability: boolean;
+  waterAvailability?: boolean;
   waterSource?: string; // "بئر ارتوازي", "ترعة مباشرة"
 }
 

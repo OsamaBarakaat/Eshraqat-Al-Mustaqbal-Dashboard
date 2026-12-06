@@ -332,18 +332,30 @@ export default function PropertyDetailsPage({ params }: { params: Promise<{ id: 
                   <span className="text-secondary-text">الحمامات:</span>
                   <strong className="text-primary-text font-tabular">{property.specs.residential.bathrooms}</strong>
                 </div>
-                <div className="flex justify-between py-1.5">
-                  <span className="text-secondary-text">غرف المعيشة:</span>
-                  <strong className="text-primary-text font-tabular">{property.specs.residential.livingRooms}</strong>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <span className="text-secondary-text">الطابق:</span>
-                  <strong className="text-primary-text font-tabular">الدور {property.specs.residential.floor} من {property.specs.residential.totalFloors}</strong>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <span className="text-secondary-text">الفرش:</span>
-                  <strong className="text-primary-text">{FURNISHING_LABELS[property.specs.residential.furnishing]}</strong>
-                </div>
+                {property.specs.residential.livingRooms !== undefined && property.type !== "BUILDING" && (
+                  <div className="flex justify-between py-1.5">
+                    <span className="text-secondary-text">غرف المعيشة:</span>
+                    <strong className="text-primary-text font-tabular">{property.specs.residential.livingRooms}</strong>
+                  </div>
+                )}
+                {(property.specs.residential.floor !== undefined || property.specs.residential.totalFloors !== undefined) && (
+                  <div className="flex justify-between py-1.5">
+                    <span className="text-secondary-text">
+                      {property.type === "BUILDING" || property.specs.residential.floor === undefined ? "إجمالي الأدوار:" : "الطابق:"}
+                    </span>
+                    <strong className="text-primary-text font-tabular">
+                      {property.type === "BUILDING" || property.specs.residential.floor === undefined
+                        ? `${property.specs.residential.totalFloors ?? "-"} أدوار`
+                        : `الدور ${property.specs.residential.floor} من ${property.specs.residential.totalFloors ?? "-"}`}
+                    </strong>
+                  </div>
+                )}
+                {property.specs.residential.furnishing && property.type !== "BUILDING" && (
+                  <div className="flex justify-between py-1.5">
+                    <span className="text-secondary-text">الفرش:</span>
+                    <strong className="text-primary-text">{FURNISHING_LABELS[property.specs.residential.furnishing]}</strong>
+                  </div>
+                )}
               </div>
             </div>
           )}

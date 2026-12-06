@@ -82,3 +82,89 @@ export const PROPERTY_CATEGORY_OPTIONS = [
   { value: "MIXED_USE", label: "عقار مختلط" },
   { value: "AGRICULTURAL", label: "أراضي وزراعي" },
 ];
+
+export interface AdaptiveSpecConfig {
+  mode: "RESIDENTIAL" | "COMMERCIAL" | "AGRICULTURAL";
+  showBedrooms?: boolean;
+  showBathrooms?: boolean;
+  showLivingRooms?: boolean;
+  showFloor?: boolean;
+  showTotalFloors?: boolean;
+  showFurnishing?: boolean;
+  showCommercialCategory?: boolean;
+  showSuitableActivity?: boolean;
+  showRoomsCount?: boolean;
+  roomsCountLabel?: string;
+  showLandClassification?: boolean;
+  showWaterFields?: boolean;
+}
+
+const STANDALONE_RESIDENTIAL_TYPES = new Set(["VILLA", "PALACE", "TOWNHOUSE", "CHALET"]);
+const MULTI_UNIT_COMMERCIAL_TYPES = new Set([
+  "COMMERCIAL_BUILDING",
+  "COMMERCIAL_TOWER",
+  "COMMERCIAL_CENTER",
+  "HOTEL",
+  "MIXED_BUILDING",
+  "MIXED_TOWER",
+  "MIXED_COMPLEX",
+]);
+const NO_ROOMS_COMMERCIAL_TYPES = new Set(["WAREHOUSE", "WORKSHOP", "KIOSK"]);
+
+export function getAdaptiveSpecConfig(category: string, type?: string): AdaptiveSpecConfig {
+  const t = (type || "").toUpperCase();
+
+  if (category === "RESIDENTIAL") {
+    if (t === "BUILDING") {
+      return {
+        mode: "RESIDENTIAL",
+        showTotalFloors: true,
+      };
+    }
+    return {
+      mode: "RESIDENTIAL",
+      showBedrooms: true,
+      showBathrooms: true,
+      showLivingRooms: true,
+      showFloor: !STANDALONE_RESIDENTIAL_TYPES.has(t),
+      showTotalFloors: true,
+      showFurnishing: true,
+    };
+  }
+
+  if (category === "COMMERCIAL") {
+    return {
+      mode: "COMMERCIAL",
+      showCommercialCategory: true,
+      showSuitableActivity: true,
+      showRoomsCount: !NO_ROOMS_COMMERCIAL_TYPES.has(t),
+      roomsCountLabel: MULTI_UNIT_COMMERCIAL_TYPES.has(t)
+        ? "عدد الوحدات / المكاتب"
+        : "عدد المكاتب أو القاعات",
+    };
+  }
+
+  if (category === "MIXED_USE") {
+    if (t === "MIXED_LAND") {
+      return {
+        mode: "AGRICULTURAL",
+        showLandClassification: true,
+        showWaterFields: false,
+      };
+    }
+    return {
+      mode: "COMMERCIAL",
+      showCommercialCategory: true,
+      showSuitableActivity: true,
+      showRoomsCount: true,
+      roomsCountLabel: "عدد الوحدات (سكنية / تجارية)",
+    };
+  }
+
+  // AGRICULTURAL / LAND
+  return {
+    mode: "AGRICULTURAL",
+    showLandClassification: true,
+    showWaterFields: t !== "LAND",
+  };
+}

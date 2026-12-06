@@ -316,24 +316,39 @@ export default function WebsiteContentPage() {
   };
 
   // Social Handlers
+  const sanitizeSocialUrl = (rawUrl: string, platform?: string): string => {
+    const cleaned = (rawUrl || "").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").trim();
+    const isWhatsApp = (platform || "").toUpperCase().includes("WHATSAPP") || /wa\.me|whatsapp\.com/i.test(cleaned);
+    if (!isWhatsApp) return cleaned;
+
+    const [basePart, queryPart] = cleaned.split("?");
+    const digits = basePart.replace(/[^0-9]/g, "");
+    if (digits && !/whatsapp\.com\/send/i.test(basePart)) {
+      return queryPart ? `https://wa.me/${digits}?${queryPart}` : `https://wa.me/${digits}`;
+    }
+    return cleaned;
+  };
+
   const handleSaveSocial = () => {
     if (!socialModal.title.trim() || !socialModal.url.trim()) {
       toastError("خطأ", "يرجى كتابة عنوان المنصة والرابط");
       return;
     }
 
+    const cleanUrl = sanitizeSocialUrl(socialModal.url, socialModal.platform);
+
     if (socialModal.isEdit && socialModal.linkId) {
       MockStore.updateSocialLink(socialModal.linkId, {
         platform: socialModal.platform,
         title: socialModal.title.trim(),
-        url: socialModal.url.trim(),
+        url: cleanUrl,
       });
       success("تم تحديث الرابط بنجاح", `تم تحديث بيانات رابط (${socialModal.title}).`);
     } else {
       MockStore.addSocialLink(
         socialModal.platform,
         socialModal.title.trim(),
-        socialModal.url.trim()
+        cleanUrl
       );
       success("تمت إضافة الرابط بنجاح", `تمت إضافة حساب (${socialModal.title}) إلى الروابط.`);
     }
