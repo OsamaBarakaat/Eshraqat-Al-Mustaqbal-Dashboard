@@ -16,6 +16,7 @@ import {
   Lock,
   Eye,
   EyeOff,
+  Loader2,
 } from "lucide-react";
 import { MockStore, subscribeToMockStore } from "@/lib/services/mock-store";
 import { PageHeader } from "@/components/layout/page-header";
@@ -31,7 +32,7 @@ import { formatDate, formatDateTime } from "@/lib/utils";
 import { AdminUser, Role, RoleType, ModuleType, ActionType } from "@/types/team";
 
 export default function TeamPermissionsPage() {
-  const { success, warning, info } = useToast();
+  const { success, warning, info, error: showError } = useToast();
   const [users, setUsers] = useState<AdminUser[]>(MockStore.getUsers());
   const [roles, setRoles] = useState<Role[]>(MockStore.getRoles());
   const [isLoading, setIsLoading] = useState(MockStore.isLoading());
@@ -48,6 +49,7 @@ export default function TeamPermissionsPage() {
   const [userRole, setUserRole] = useState<RoleType>("SALES_AGENT");
   const [userPassword, setUserPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSavingUser, setIsSavingUser] = useState(false);
 
   // Selected Role for Permission Matrix
   const [selectedRoleType, setSelectedRoleType] = useState<string>("SUPER_ADMIN");
@@ -95,50 +97,79 @@ export default function TeamPermissionsPage() {
   };
 
   const handleSaveUser = async () => {
-    if (!userName.trim() || !userEmail.trim()) return;
+    if (!userName.trim()) {
+      warning("حقول مطلوبة", "يرجى إدخال الاسم بالكامل.");
+      return;
+    }
+    if (!userEmail.trim()) {
+      warning("حقول مطلوبة", "يرجى إدخال البريد الإلكتروني.");
+      return;
+    }
+    if (!editingUser && !userPhone.trim()) {
+      warning("حقول مطلوبة", "يرجى إدخال رقم الهاتف.");
+      return;
+    }
+    if (userPassword.trim() && userPassword.trim().length < 6) {
+      warning("كلمة مرور غير صالحة", "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.");
+      return;
+    }
 
-    if (editingUser) {
-      MockStore.updateUser(editingUser.id, {
-        name: userName.trim(),
-        email: userEmail.trim(),
-        phone: userPhone.trim(),
-        department: userDepartment.trim(),
-        role: userRole,
-      });
+    setIsSavingUser(true);
+    try {
+      if (editingUser) {
+        await MockStore.updateUser(editingUser.id, {
+          name: userName.trim(),
+          email: userEmail.trim(),
+          phone: userPhone.trim(),
+          department: userDepartment.trim(),
+          role: userRole,
+        });
 
-      if (userPassword.trim()) {
-        try {
-          await MockStore.resetUserPassword(editingUser.id, userPassword.trim());
-          success("تم تحديث الحساب وكلمة المرور", `تم حفظ التعديلات وتعيين كلمة المرور الجديدة لـ (${userName}).`);
-        } catch {
-          warning("تنبيه", "تم حفظ بيانات الموظف ولكن حدث خطأ أثناء تحديث كلمة المرور.");
+        if (userPassword.trim()) {
+          try {
+            await MockStore.resetUserPassword(editingUser.id, userPassword.trim());
+            success("تم تحديث الحساب وكلمة المرور", `تم حفظ التعديلات وتعيين كلمة المرور الجديدة لـ (${userName}).`);
+          } catch {
+            warning("تنبيه", "تم حفظ بيانات الموظف ولكن حدث خطأ أثناء تحديث كلمة المرور.");
+          }
+        } else {
+          success("تم تحديث بيانات الموظف", `تم حفظ التعديلات على حساب (${userName}).`);
         }
       } else {
-        success("تم تحديث بيانات الموظف", `تم حفظ التعديلات على حساب (${userName}).`);
+        const pass = userPassword.trim() || "Eshraqat@2026";
+        await MockStore.addUser({
+          name: userName.trim(),
+          email: userEmail.trim(),
+          phone: userPhone.trim(),
+          department: userDepartment.trim(),
+          role: userRole,
+          status: "ACTIVE",
+          password: pass,
+        });
+        success("تمت إضافة الموظف بنجاح", `تم إنشاء حساب لـ (${userName}) بكلمة مرور: ${pass}`);
       }
-    } else {
-      const pass = userPassword.trim() || "Eshraqat@2026";
-      MockStore.addUser({
-        name: userName.trim(),
-        email: userEmail.trim(),
-        phone: userPhone.trim(),
-        department: userDepartment.trim(),
-        role: userRole,
-        status: "ACTIVE",
-        password: pass,
-      });
-      success("تمت إضافة الموظف بنجاح", `تم إنشاء حساب لـ (${userName}) بكلمة مرور: ${pass}`);
+      setUserModalOpen(false);
+    } catch (err: any) {
+      showError(
+        editingUser ? "فشل تحديث بيانات الموظف" : "فشل إضافة الموظف",
+        err?.message || "حدث خطأ أثناء الاتصال بالخادم، يرجى المحاولة مرة أخرى."
+      );
+    } finally {
+      setIsSavingUser(false);
     }
-    setUserModalOpen(false);
   };
 
-  const handleToggleUserStatus = (u: AdminUser) => {
+  const handleToggleUserStatus = async (u: AdminUser) => {
     const newStatus = u.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
-    MockStore.updateUser(u.id, { status: newStatus });
-    if (newStatus === "ACTIVE") {
-      success("تم تفعيل الحساب", `تم تفعيل حساب الموظف (${u.name}).`);
-    } else {
-      warning("تم تعطيل الحساب", `تم تعطيل وصول الموظف (${u.name}) مؤقتاً.`);
+    try {
+      await MockStore.updateUser(u.id, { status: newStatus });
+      if (newStatus === "ACTIVE") {
+        success("تم تفعيل الحساب", `تم تفعيل حساب الموظف (${u.name}).`);
+      } else {
+        warning("تم تعطيل الحساب", `تم تعطيل وصول الموظف (${u.name}) مؤقتاً.`);
+      }
+    } catch (err: any) {
+      showError("فشل تحديث حالة الحساب", err?.message || "حدث خطأ أثناء الاتصال بالخادم.");
     }
   };
 
@@ -560,7 +591,9 @@ export default function TeamPermissionsPage() {
       {userModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in"
-          onClick={() => setUserModalOpen(false)}
+          onClick={() => {
+            if (!isSavingUser) setUserModalOpen(false);
+          }}
         >
           <div
             className="relative w-full max-w-md rounded-2xl bg-surface border border-neutral-border p-6 shadow-xl text-right animate-in zoom-in-95 duration-150 space-y-4"
@@ -572,7 +605,8 @@ export default function TeamPermissionsPage() {
               </h3>
               <button
                 onClick={() => setUserModalOpen(false)}
-                className="p-1 text-secondary-text hover:text-primary-text rounded-md cursor-pointer"
+                disabled={isSavingUser}
+                className="p-1 text-secondary-text hover:text-primary-text rounded-md cursor-pointer disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -580,7 +614,9 @@ export default function TeamPermissionsPage() {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-primary-text mb-1">الاسم بالكامل:</label>
+                <label className="block text-xs font-semibold text-primary-text mb-1">
+                  الاسم بالكامل: <span className="text-rose-500">*</span>
+                </label>
                 <input
                   type="text"
                   value={userName}
@@ -591,7 +627,9 @@ export default function TeamPermissionsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-primary-text mb-1">البريد الإلكتروني:</label>
+                <label className="block text-xs font-semibold text-primary-text mb-1">
+                  البريد الإلكتروني: <span className="text-rose-500">*</span>
+                </label>
                 <input
                   type="email"
                   value={userEmail}
@@ -602,7 +640,9 @@ export default function TeamPermissionsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-primary-text mb-1">رقم الهاتف:</label>
+                <label className="block text-xs font-semibold text-primary-text mb-1">
+                  رقم الهاتف: {!editingUser && <span className="text-rose-500">*</span>}
+                </label>
                 <input
                   type="tel"
                   value={userPhone}
@@ -682,15 +722,26 @@ export default function TeamPermissionsPage() {
             <div className="pt-3 border-t border-neutral-border-subtle flex justify-end gap-2">
               <button
                 onClick={() => setUserModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-medium text-secondary-text hover:bg-zinc-100 rounded-xl border border-neutral-border cursor-pointer"
+                disabled={isSavingUser}
+                className="px-3.5 py-2 text-xs font-medium text-secondary-text hover:bg-zinc-100 rounded-xl border border-neutral-border cursor-pointer disabled:opacity-50"
               >
                 إلغاء
               </button>
               <button
                 onClick={handleSaveUser}
-                className="px-5 py-2 text-xs font-semibold text-brand-charcoal bg-brand-gold hover:bg-brand-gold-hover rounded-xl shadow-xs cursor-pointer"
+                disabled={isSavingUser}
+                className="px-5 py-2 text-xs font-semibold text-brand-charcoal bg-brand-gold hover:bg-brand-gold-hover rounded-xl shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5"
               >
-                {editingUser ? "حفظ التعديلات" : "إضافة الحساب"}
+                {isSavingUser && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>
+                  {isSavingUser
+                    ? editingUser
+                      ? "جاري الحفظ..."
+                      : "جاري الإضافة..."
+                    : editingUser
+                    ? "حفظ التعديلات"
+                    : "إضافة الحساب"}
+                </span>
               </button>
             </div>
           </div>
