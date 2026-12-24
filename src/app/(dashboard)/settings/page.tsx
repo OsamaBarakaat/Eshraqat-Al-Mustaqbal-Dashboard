@@ -87,7 +87,7 @@ export default function SettingsPage() {
 
     setIsSavingProfile(true);
     try {
-      MockStore.updateUser(user.id, {
+      await MockStore.updateUser(user.id, {
         name: adminName.trim(),
         phone: adminPhone.trim(),
       });

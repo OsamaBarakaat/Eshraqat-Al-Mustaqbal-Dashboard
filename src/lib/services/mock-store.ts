@@ -1124,39 +1124,32 @@ export const MockStore = {
     return [...rolesState];
   },
 
-  addUser(user: Omit<AdminUser, "id" | "createdAt" | "lastActiveAt">): AdminUser {
-    const tempId = `user-${Date.now()}`;
-    const newUser: AdminUser = {
-      ...user,
-      id: tempId,
-      createdAt: new Date().toISOString(),
-      lastActiveAt: new Date().toISOString(),
-    };
-    usersState = [...usersState, newUser];
+  async addUser(user: Omit<AdminUser, "id" | "createdAt" | "lastActiveAt">): Promise<AdminUser> {
+    const matchingRole = rolesState.find((r) => r.name === user.role || r.id === user.role);
+    const roleId = matchingRole?.id || rolesState[0]?.id;
+    if (!roleId) {
+      throw new Error("لم يتم تحميل الأدوار الوظيفية بعد. يرجى تحديث الصفحة والمحاولة مرة أخرى.");
+    }
+
+    const created = await apiClient.post("/users", {
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      department: user.department || undefined,
+      roleId,
+      password: user.password || "Eshraqat@2026",
+    });
+
+    if (!created?.id) {
+      throw new Error("استجابة غير متوقعة من الخادم أثناء إنشاء الموظف.");
+    }
+
+    const mappedUser = mapBackendUserToDashboard(created);
+    usersState = [mappedUser, ...usersState];
+    saveCachedState();
     notifyListeners();
 
-    // Find roleId
-    const matchingRole = rolesState.find((r) => r.name === user.role || r.id === user.role);
-    apiClient
-      .post("/users", {
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        department: user.department,
-        roleId: matchingRole?.id || rolesState[0]?.id,
-        password: user.password || "Eshraqat@2026",
-      })
-      .then((created) => {
-        if (created?.id) {
-          usersState = usersState.map((u) => (u.id === tempId ? mapBackendUserToDashboard(created) : u));
-          notifyListeners();
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to add user on backend:", err);
-      });
-
-    return newUser;
+    return mappedUser;
   },
 
   async resetUserPassword(userId: string, newPassword: string): Promise<boolean> {
@@ -1169,9 +1162,34 @@ export const MockStore = {
     }
   },
 
-  updateUser(id: string, updates: Partial<AdminUser>): AdminUser | null {
+  async updateUser(id: string, updates: Partial<AdminUser>): Promise<AdminUser | null> {
     const index = usersState.findIndex((u) => u.id === id);
     if (index === -1) return null;
+
+    const matchingRole = updates.role
+      ? rolesState.find((r) => r.name === updates.role || r.id === updates.role)
+      : undefined;
+
+    const hasProfileUpdates =
+      updates.name !== undefined ||
+      updates.email !== undefined ||
+      updates.phone !== undefined ||
+      updates.department !== undefined ||
+      matchingRole !== undefined;
+
+    if (hasProfileUpdates) {
+      await apiClient.put(`/users/${id}`, {
+        name: updates.name,
+        email: updates.email,
+        phone: updates.phone,
+        department: updates.department,
+        roleId: matchingRole?.id,
+      });
+    }
+
+    if (updates.status !== undefined) {
+      await apiClient.patch(`/users/${id}/status`, { status: updates.status });
+    }
 
     usersState[index] = { ...usersState[index], ...updates };
     if (id === currentUserIdState || id === currentUserObj.id) {
@@ -1179,19 +1197,6 @@ export const MockStore = {
     }
     saveCachedState();
     notifyListeners();
-
-    const matchingRole = updates.role ? rolesState.find((r) => r.name === updates.role || r.id === updates.role) : undefined;
-    apiClient
-      .put(`/users/${id}`, {
-        name: updates.name,
-        email: updates.email,
-        phone: updates.phone,
-        department: updates.department,
-        roleId: matchingRole?.id,
-      })
-      .catch((err) => {
-        console.error("Failed to update user on backend:", err);
-      });
 
     return usersState[index];
   },
